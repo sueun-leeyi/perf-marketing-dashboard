@@ -39,9 +39,6 @@ class SheetsClient:
         self._header_map = {name.strip(): i for i, name in enumerate(header)}
         self._rows = all_rows[1:]  # 헤더 제외
 
-    def _col(self, name: str) -> int:
-        return self._header_map[name]
-
     def get_ads_to_turn_on(self, target_date: date) -> list[AdRow]:
         result = []
         for i, row in enumerate(self._rows):
@@ -59,12 +56,14 @@ class SheetsClient:
         return result
 
     def update_ad_status(self, row_index: int, status: str, processed_at: str) -> None:
-        status_col = self._header_map.get("자동화 상태")
-        time_col = self._header_map.get("마지막 처리 시각")
-        if status_col is not None:
-            self._ws.update_cell(row_index, status_col + 1, status)
-        if time_col is not None:
-            self._ws.update_cell(row_index, time_col + 1, processed_at)
+        if "자동화 상태" not in self._header_map:
+            raise KeyError("'자동화 상태' 컬럼이 시트에 없습니다.")
+        if "마지막 처리 시각" not in self._header_map:
+            raise KeyError("'마지막 처리 시각' 컬럼이 시트에 없습니다.")
+        status_col = self._header_map["자동화 상태"]
+        time_col = self._header_map["마지막 처리 시각"]
+        self._ws.update_cell(row_index, status_col + 1, status)
+        self._ws.update_cell(row_index, time_col + 1, processed_at)
 
     def _cell(self, row: list, col_name: str) -> str:
         idx = self._header_map.get(col_name)
