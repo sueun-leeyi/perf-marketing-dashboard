@@ -1,0 +1,10 @@
+gspread==6.1.2
+google-auth==2.29.0
+slack-sdk==3.27.1
+supabase==2.4.3
+facebook-business==19.0.3
+google-ads==24.1.0
+requests==2.31.0
+python-dotenv==1.0.1
+pytest==8.1.1
+pytest-mock==3.14.0
