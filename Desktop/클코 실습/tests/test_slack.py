@@ -67,3 +67,13 @@ def test_post_error_sends_one_message(mock_slack):
     client, web_client = mock_slack
     client.post_error("테스트 오류 메시지")
     assert web_client.chat_postMessage.call_count == 1
+
+
+def test_post_daily_preview_empty_lists_sends_no_schedule_message(mock_slack):
+    client, web_client = mock_slack
+    client.post_daily_preview([], [])
+    # 메인 메시지 1회, 스레드 댓글 1회
+    assert web_client.chat_postMessage.call_count == 2
+    thread_call = web_client.chat_postMessage.call_args_list[1]
+    text = thread_call.kwargs.get("text", "") or str(thread_call)
+    assert "오늘 예정된 광고 일정이 없습니다." in text

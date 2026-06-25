@@ -16,7 +16,7 @@ class AdResult:
 
 
 class SlackClient:
-    def __init__(self, token: str = None, channel_id: str = None):
+    def __init__(self, token: str | None = None, channel_id: str | None = None):
         self._client = WebClient(token=token or os.environ["SLACK_BOT_TOKEN"])
         self._channel = channel_id or os.environ["SLACK_CHANNEL_ID"]
 
@@ -27,8 +27,12 @@ class SlackClient:
         kwargs = {"channel": self._channel, "text": text}
         if thread_ts:
             kwargs["thread_ts"] = thread_ts
-        resp = self._client.chat_postMessage(**kwargs)
-        return resp["ts"]
+        try:
+            resp = self._client.chat_postMessage(**kwargs)
+            return resp["ts"]
+        except SlackApiError as e:
+            print(f"[SlackClient] SlackApiError: {e.response['error']}")
+            raise
 
     def _format_result_lines(self, results: list[AdResult]) -> str:
         lines = []
@@ -64,7 +68,10 @@ class SlackClient:
             lines.append("\n🟢 내일 00:00 ON 예정")
             for ad in on_tomorrow:
                 lines.append(f"• [{ad.platform}] {ad.campaign} > {ad.ad_group} > {ad.creative}")
-        self._post("\n".join(lines), thread_ts=ts)
+        if not lines:
+            self._post("오늘 예정된 광고 일정이 없습니다.", thread_ts=ts)
+        else:
+            self._post("\n".join(lines), thread_ts=ts)
 
     def post_error(self, message: str) -> None:
         self._post(f"🚨 자동화 오류\n{message}")
