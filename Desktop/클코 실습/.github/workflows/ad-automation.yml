@@ -1,0 +1,62 @@
+name: Ad Automation
+
+on:
+  schedule:
+    - cron: "0 15 * * *"    # 00:00 KST (UTC 15:00)
+    - cron: "0 0 * * *"     # 09:00 KST (UTC 00:00)
+    - cron: "30 14 * * *"   # 23:30 KST (UTC 14:30)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "실행 모드 (on / off / preview)"
+        required: true
+        default: "preview"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Determine mode
+        id: mode
+        run: |
+          HOUR=$(TZ=Asia/Seoul date +%H)
+          if [ "$HOUR" = "00" ]; then
+            echo "mode=on" >> $GITHUB_OUTPUT
+          elif [ "$HOUR" = "09" ]; then
+            echo "mode=preview" >> $GITHUB_OUTPUT
+          elif [ "$HOUR" = "23" ]; then
+            echo "mode=off" >> $GITHUB_OUTPUT
+          else
+            echo "mode=${{ github.event.inputs.mode }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run ad automation
+        run: python -m src.main ${{ steps.mode.outputs.mode }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_AD_ACCOUNT_ID: ${{ secrets.META_AD_ACCOUNT_ID }}
+          GOOGLE_ADS_DEVELOPER_TOKEN: ${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}
+          GOOGLE_ADS_CLIENT_ID: ${{ secrets.GOOGLE_ADS_CLIENT_ID }}
+          GOOGLE_ADS_CLIENT_SECRET: ${{ secrets.GOOGLE_ADS_CLIENT_SECRET }}
+          GOOGLE_ADS_REFRESH_TOKEN: ${{ secrets.GOOGLE_ADS_REFRESH_TOKEN }}
+          GOOGLE_ADS_LOGIN_CUSTOMER_ID: ${{ secrets.GOOGLE_ADS_LOGIN_CUSTOMER_ID }}
+          TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
+          TIKTOK_ADVERTISER_ID: ${{ secrets.TIKTOK_ADVERTISER_ID }}
+          CRITEO_CLIENT_ID: ${{ secrets.CRITEO_CLIENT_ID }}
+          CRITEO_CLIENT_SECRET: ${{ secrets.CRITEO_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
